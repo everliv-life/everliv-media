@@ -10,7 +10,7 @@
 {{ 'ev-orbit.css' | asset_url | stylesheet_tag }}
 {%- assign col = section.settings.collection -%}
 {%- capture model_src -%}{%- if section.settings.model_image != blank -%}{{ section.settings.model_image | image_url: width: 1200 }}{%- endif -%}{%- endcapture -%}
-<section class="ev" data-ev-orbit aria-roledescription="carousel" aria-label="{{ section.settings.eyebrow | escape }}">
+<section class="ev" style="--model-h:{{ section.settings.model_h }}%" data-ev-orbit aria-roledescription="carousel" aria-label="{{ section.settings.eyebrow | escape }}">
   <div class="ev-stage">
     <div class="ev-field"{% if section.settings.background != blank %} style="background-image:url({{ section.settings.background | image_url: width: 1600 }});background-size:cover"{% endif %}></div>
     <div class="ev-mw">{% if model_src != blank %}<img class="ev-model" src="{{ model_src }}" alt="" width="{{ section.settings.model_image.width }}" height="{{ section.settings.model_image.height }}" fetchpriority="high">{% endif %}</div>
@@ -41,7 +41,7 @@
   <script type="application/json" class="ev-data">
   {
     "model": {"src": {{ model_src | json }}, "x": {{ section.settings.model_x | append: '%' | json }}, "xTablet": {{ section.settings.model_x_tablet | append: '%' | json }}, "xMobile": {{ section.settings.model_x_mobile | append: '%' | json }}},
-    "options": {"dwell": {{ section.settings.dwell | times: 100 }}, "dur": 1350, "maxSlots": {{ section.settings.max_slots }}},
+    "options": {"period": {{ section.settings.period | times: 100 }}, "dur": 1100, "maxSlots": {{ section.settings.max_slots }}},
     "products": [
       {%- assign first = true -%}
       {%- for p in col.products limit: 24 -%}
@@ -74,7 +74,8 @@
     {"type": "collection", "id": "collection", "label": "Products from collection"},
     {"type": "checkbox", "id": "show_sold_out", "label": "Show sold-out products", "default": true},
     {"type": "range", "id": "max_slots", "label": "Tins visible in the orbit", "min": 5, "max": 10, "step": 1, "default": 8},
-    {"type": "range", "id": "dwell", "label": "Seconds per product (x0.1)", "min": 25, "max": 60, "step": 1, "default": 34},
+    {"type": "range", "id": "period", "label": "Continuous orbit: seconds per product (x0.1)", "min": 25, "max": 70, "step": 1, "default": 38},
+    {"type": "range", "id": "model_h", "label": "Model height (% of banner)", "min": 80, "max": 130, "step": 1, "default": 96},
     {"type": "image_picker", "id": "model_image", "label": "Model (cut-out, transparent background)"},
     {"type": "range", "id": "model_x", "label": "Model offset, desktop (%)", "min": -40, "max": 10, "step": 1, "default": -4},
     {"type": "range", "id": "model_x_tablet", "label": "Model offset, tablet (%)", "min": -40, "max": 10, "step": 1, "default": -8},

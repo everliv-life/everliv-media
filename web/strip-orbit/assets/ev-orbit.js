@@ -14,7 +14,7 @@
     const cfgEl = root.querySelector('.ev-data');
     if (!cfgEl) return;
     let cfg; try { cfg = JSON.parse(cfgEl.textContent); } catch (e) { return; }
-    const opt = Object.assign({ dwell: 3400, dur: 1350, maxSlots: 8 }, cfg.options || {});
+    const opt = Object.assign({ period: 3800, dur: 1100, maxSlots: 8 }, cfg.options || {});
     const hash = location.hash;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || /rm/.test(hash);
 
@@ -72,7 +72,7 @@
       const ni = keep ? items.indexOf(keep) : wrap(Math.round(pos), N);
       pos = from = to = ni; front = -1; layout();
     }
-    let pos = 0, from = 0, to = 0, t0 = 0, playing = !reduce, hover = false, visible = true, timer = null, front = -1, anim = false;
+    let pos = 0, from = 0, to = 0, t0 = 0, playing = !reduce, hover = false, visible = true, front = -1, anim = false, spd = 0, last = 0, raf = null, holdUntil = 0;
 
     function layout() {
       const W = orbit.clientWidth, H = orbit.clientHeight, mob = innerWidth < 768;
@@ -104,30 +104,55 @@
       if (fi !== front) {
         front = fi; const p = items[fi];
         els.forEach((el, i) => { el.querySelector('a').tabIndex = i === fi ? 0 : -1; el.setAttribute('aria-hidden', i === fi ? 'false' : 'true'); });
-        cap.innerHTML = p.ph ? `<div><span>${esc(p.name)}</span></div>` :
+        const html = p.ph ? `<div><span>${esc(p.name)}</span></div>` :
           `<div><a href="${esc(p.url)}">${esc(p.name)}</a><span>${esc(p.flavor || '')}${p.flavor ? ' flavor' : ''}${p.available === false ? ' · Sold out' : ''}</span></div>`;
+        // caption crossfade: out, swap, in (no jump)
+        clearTimeout(cap._t); cap.classList.add('out');
+        cap._t = setTimeout(() => { cap.innerHTML = html; cap.classList.remove('out'); }, reduce ? 0 : 180);
       }
     }
-    function frame(now) {
-      const t = opt.dur && !reduce ? Math.min(1, (now - t0) / opt.dur) : 1;
-      pos = from + (to - from) * ease(t); layout();
-      if (t < 1) requestAnimationFrame(frame); else anim = false;
+    // Continuous orbit: constant drift with a gentle slow-down while a tin passes the front.
+    // Average speed = one product per opt.period. Pause/hover/focus/touch glides to a stop on the nearest tin.
+    const PROF_MEAN = 0.42 + 0.58 / 2.3;
+    function loop(now) {
+      raf = null;
+      if (!visible) return;
+      const dt = Math.min(64, now - (last || now)); last = now;
+      if (anim) {
+        const t = Math.min(1, (now - t0) / opt.dur); pos = from + (to - from) * ease(t);
+        if (t >= 1) { anim = false; }
+      } else {
+        const want = (playing && !hover && now > holdUntil) ? 1 : 0;
+        spd += (want - spd) * Math.min(1, dt / 500);
+        if (want) {
+          const fr = Math.abs(pos - Math.round(pos)) / 0.5;
+          const prof = 0.42 + 0.58 * Math.pow(Math.min(1, fr), 1.3);
+          pos += dt / opt.period * prof / PROF_MEAN * spd;
+        } else {
+          // settle on the nearest product so it can be read and clicked
+          const tgt = Math.round(pos); pos += (tgt - pos) * Math.min(1, dt / 260);
+          if (Math.abs(tgt - pos) < 0.0005) pos = tgt;
+        }
+      }
+      layout();
+      const idle = !anim && spd < 0.002 && Math.abs(pos - Math.round(pos)) < 0.0006 && !(playing && !hover);
+      if (!idle || (playing && !hover)) raf = requestAnimationFrame(loop);
     }
-    function go(dir) { from = pos; to = Math.round(anim ? to : pos) + dir; t0 = performance.now(); if (!anim) { anim = true; requestAnimationFrame(frame); } schedule(); }
-    function schedule() { clearTimeout(timer); if (playing && !hover && visible) timer = setTimeout(() => go(1), opt.dwell); }
+    function kick() { if (!raf && visible) { last = 0; raf = requestAnimationFrame(loop); } }
+    function go(dir) { from = pos; to = Math.round(anim ? to : pos) + dir; t0 = performance.now(); anim = true; spd = 0; kick(); }
     const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
     const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
-    function setPlay(v) { playing = v; pauseBtn.setAttribute('aria-label', v ? 'Pause rotation' : 'Play rotation'); pauseBtn.innerHTML = v ? ICON_PAUSE : ICON_PLAY; schedule(); }
+    function setPlay(v) { playing = v; pauseBtn.setAttribute('aria-label', v ? 'Pause rotation' : 'Play rotation'); pauseBtn.innerHTML = v ? ICON_PAUSE : ICON_PLAY; kick(); }
     root.querySelector('.ev-next').onclick = () => go(1);
     root.querySelector('.ev-prev').onclick = () => go(-1);
     pauseBtn.onclick = () => setPlay(!playing);
-    orbit.addEventListener('pointerenter', () => { hover = true; clearTimeout(timer); });
-    orbit.addEventListener('pointerleave', () => { hover = false; schedule(); });
-    root.addEventListener('focusin', () => { hover = true; clearTimeout(timer); });
-    root.addEventListener('focusout', () => { hover = false; schedule(); });
+    orbit.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; kick(); } });
+    orbit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hover = false; kick(); } });
+    root.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) { hover = true; kick(); } });
+    root.addEventListener('focusout', () => { hover = false; kick(); });
     root.addEventListener('keydown', e => { if (!e.target.closest('.ev-orbit')) return; if (e.key === 'ArrowRight') { go(1); e.preventDefault(); } if (e.key === 'ArrowLeft') { go(-1); e.preventDefault(); } });
     let sx = null, sy = null, moved = false;
-    orbit.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; moved = false; });
+    orbit.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; moved = false; if (e.pointerType !== 'mouse') { holdUntil = performance.now() + 5000; kick(); setTimeout(kick, 5050); } });
     orbit.addEventListener('pointerup', e => {
       if (sx === null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { moved = true; go(dx < 0 ? 1 : -1); }
@@ -137,12 +162,12 @@
       if (moved) { e.preventDefault(); moved = false; return; }
       if (it && +it.dataset.i !== front) { e.preventDefault(); const d = wrap(+it.dataset.i - front, N); go(d <= N / 2 ? d : d - N); }
     }, true);
-    const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? schedule() : clearTimeout(timer); });
+    const io = new IntersectionObserver(es => { visible = es[0].isIntersecting; kick(); });
     io.observe(root);
-    document.addEventListener('visibilitychange', () => { visible = !document.hidden; schedule(); });
+    document.addEventListener('visibilitychange', () => { visible = !document.hidden; kick(); });
     const ro = new ResizeObserver(() => layout()); ro.observe(orbit);
     if (reduce) setPlay(false);
-    layout(); schedule();
+    layout(); kick();
   }
   const start = () => document.querySelectorAll('[data-ev-orbit]').forEach(init);
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();

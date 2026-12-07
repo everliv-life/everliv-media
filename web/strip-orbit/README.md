@@ -20,7 +20,7 @@ Founder-approved technical direction (Dec 7, 2026): plain HTML/CSS/JS, no librar
 - Products = the collection as the storefront sees it (published only). `orbit-hide` tag removes one. Sold-out products show "Sold out" (setting to drop them).
 - Missing images: a missing angle falls back to the nearest decoded angle; a product with no usable image is removed and the ring re-spaces; no products → static fallback row.
 - More than N products: at most `max_slots` (default 8) are on the ring; the rest queue behind and rotate in. No limit on the count.
-- Motion: each tin shows the nearest pre-decoded angle with a small CSS perspective correction (≤12°), so angle changes don't pop. Fronts load first, side angles when the browser is idle.
+- Motion (v6): continuous orbit, one product per `period` on average, gently slower while a tin passes the front; hover, keyboard focus, touch or Pause glide it to a stop on the nearest tin so it can be read and clicked; caption crossfades. Each tin shows the nearest pre-decoded angle with a small CSS perspective correction (≤12°), so angle changes don't pop. Fronts load first, side angles when the browser is idle.
 - Accessibility: pause button, prev/next, arrow keys, swipe (vertical scroll untouched), pauses off screen and in background tabs, prefers-reduced-motion = no auto-rotation, foreground tin and caption link to the product page.
 - Model is one image + three offsets in the section settings; replacing it touches nothing else.
 
