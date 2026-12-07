@@ -4,8 +4,8 @@
    COLOUR series gradient field (amber > orchid > teal), ink #1A1C17, CTA green #2A3F2C
    LAYOUT desktop: model | copy | orbit; tablet + mobile: visual (model + orbit) then copy panel */
 .ev{--ink:#1A1C17;--cta:#2A3F2C;--panel:#F6F6F3;--model-x:-4%;--model-xTablet:-8%;--model-xMobile:-30%;font-family:Figtree,system-ui,sans-serif;color:var(--ink)}
-*{box-sizing:border-box;min-width:0}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.ev,.ev *{box-sizing:border-box;min-width:0}
+@media (prefers-reduced-motion:reduce){.ev *,.ev *::before,.ev *::after{animation:none!important;transition:none!important}}
 
 .ev{position:relative;border-radius:20px;overflow:hidden;isolation:isolate;background:#C9A2C8}
 .ev-stage{position:relative;height:clamp(440px,40vw,560px)}
@@ -15,7 +15,7 @@
 
 .ev-copy{position:absolute;left:38.5%;width:21.5%;top:50%;transform:translateY(-50%);z-index:3;color:var(--ink)}
 .ev-eyebrow{font:600 12px/1 Figtree,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#2A3F2C;margin:0 0 14px}
-.ev-h{font:400 clamp(28px,2.9vw,40px)/1.08 Fraunces,Georgia,serif;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
+.ev-h{font:400 clamp(28px,2.9vw,40px)/1.08 Sentient,Fraunces,Georgia,serif;letter-spacing:-.01em;margin:0 0 12px;text-wrap:balance}
 .ev-sub{font-size:clamp(15px,1.2vw,17px);margin:0 0 22px;color:#2b2d28}
 .ev-cta{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 26px;border-radius:999px;background:var(--cta);color:#fff;font-weight:600;text-decoration:none}
 .ev-cta:focus-visible,.ev-btn:focus-visible,.ev-item a:focus-visible{outline:3px solid #1A1C17;outline-offset:3px}
