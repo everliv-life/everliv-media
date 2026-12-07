@@ -1,0 +1,91 @@
+{%- comment -%}
+  EverLiv · Shop Oral Strips orbit banner (MKT-015). Install in a DUPLICATE (unpublished) theme only.
+  Products: the chosen collection, as the storefront sees it (published to Online Store only).
+  Hidden from the orbit: products tagged "orbit-hide". Sold-out products stay, captioned "Sold out"
+  (set "Show sold-out products" off to drop them).
+  Orbit images: product metafield custom.orbit_images (list of files). The angle comes from the file name,
+  e.g. energy_y-30.webp → -30, energy_y0.webp → 0. No metafield → the product's featured image (front only).
+  No usable image → the product is skipped. The component never breaks on a missing file.
+{%- endcomment -%}
+{{ 'ev-orbit.css' | asset_url | stylesheet_tag }}
+{%- assign col = section.settings.collection -%}
+{%- capture model_src -%}{%- if section.settings.model_image != blank -%}{{ section.settings.model_image | image_url: width: 1200 }}{%- endif -%}{%- endcapture -%}
+<section class="ev" data-ev-orbit aria-roledescription="carousel" aria-label="{{ section.settings.eyebrow | escape }}">
+  <div class="ev-stage">
+    <div class="ev-field"{% if section.settings.background != blank %} style="background-image:url({{ section.settings.background | image_url: width: 1600 }});background-size:cover"{% endif %}></div>
+    <div class="ev-mw">{% if model_src != blank %}<img class="ev-model" src="{{ model_src }}" alt="" width="{{ section.settings.model_image.width }}" height="{{ section.settings.model_image.height }}" fetchpriority="high">{% endif %}</div>
+    <div class="ev-orbit" tabindex="-1">
+      <div class="ev-ring">
+        {%- for p in col.products limit: 24 -%}
+          {%- if p.tags contains 'orbit-hide' -%}{%- continue -%}{%- endif -%}
+          {%- if p.available == false and section.settings.show_sold_out == false -%}{%- continue -%}{%- endif -%}
+          {%- assign front = p.featured_image -%}
+          {%- for f in p.metafields.custom.orbit_images.value -%}{%- assign fsrc = f.preview_image.src | default: '' -%}{%- if fsrc contains '_y0.' -%}{%- assign front = f.preview_image -%}{%- endif -%}{%- endfor -%}
+          {%- if front -%}<div class="ev-item"><a href="{{ p.url }}"><img src="{{ front | image_url: width: 240 }}" alt="{{ p.title | escape }}" width="96" height="96" loading="lazy"></a></div>{%- endif -%}
+        {%- endfor -%}
+      </div>
+    </div>
+    <div class="ev-cap" aria-live="polite"></div>
+    <div class="ev-ctl">
+      <button class="ev-btn ev-prev" aria-label="Previous product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ev-btn ev-pause" aria-label="Pause rotation"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+      <button class="ev-btn ev-next" aria-label="Next product"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </div>
+  <div class="ev-copy">
+    <p class="ev-eyebrow">{{ section.settings.eyebrow | escape }}</p>
+    <h2 class="ev-h">{{ section.settings.heading | escape }}</h2>
+    <p class="ev-sub">{{ section.settings.subtext | escape }}</p>
+    <a class="ev-cta" href="{{ section.settings.cta_link | default: col.url }}">{{ section.settings.cta_label | escape }}</a>
+  </div>
+  <script type="application/json" class="ev-data">
+  {
+    "model": {"src": {{ model_src | json }}, "x": {{ section.settings.model_x | append: '%' | json }}, "xTablet": {{ section.settings.model_x_tablet | append: '%' | json }}, "xMobile": {{ section.settings.model_x_mobile | append: '%' | json }}},
+    "options": {"dwell": {{ section.settings.dwell | times: 100 }}, "dur": 1350, "maxSlots": {{ section.settings.max_slots }}},
+    "products": [
+      {%- assign first = true -%}
+      {%- for p in col.products limit: 24 -%}
+        {%- if p.tags contains 'orbit-hide' -%}{%- continue -%}{%- endif -%}
+        {%- if p.available == false and section.settings.show_sold_out == false -%}{%- continue -%}{%- endif -%}
+        {%- capture angles -%}
+          {%- assign af = true -%}
+          {%- for f in p.metafields.custom.orbit_images.value -%}
+            {%- assign fname = f.preview_image.src | split: '?' | first | split: '/' | last -%}
+            {%- assign a = fname | split: '_y' | last | split: '.' | first -%}
+            {%- unless af -%},{%- endunless -%}{"a": {{ a | plus: 0 }}, "src": {{ f.preview_image | image_url: width: 720 | json }}}
+            {%- assign af = false -%}
+          {%- endfor -%}
+        {%- endcapture -%}
+        {%- unless first -%},{%- endunless -%}
+        {"id": {{ p.handle | json }}, "name": {{ p.title | json }}, "flavor": {{ p.metafields.custom.flavor.value | default: '' | json }}, "url": {{ p.url | json }}, "available": {{ p.available | json }},
+         "angles": [{{ angles }}], "fallback": {% if p.featured_image %}{{ p.featured_image | image_url: width: 720 | json }}{% else %}null{% endif %}}
+        {%- assign first = false -%}
+      {%- endfor -%}
+    ]
+  }
+  </script>
+</section>
+<script src="{{ 'ev-orbit.js' | asset_url }}" defer></script>
+
+{% schema %}
+{
+  "name": "Oral strips orbit",
+  "settings": [
+    {"type": "collection", "id": "collection", "label": "Products from collection"},
+    {"type": "checkbox", "id": "show_sold_out", "label": "Show sold-out products", "default": true},
+    {"type": "range", "id": "max_slots", "label": "Tins visible in the orbit", "min": 5, "max": 10, "step": 1, "default": 8},
+    {"type": "range", "id": "dwell", "label": "Seconds per product (x0.1)", "min": 25, "max": 60, "step": 1, "default": 34},
+    {"type": "image_picker", "id": "model_image", "label": "Model (cut-out, transparent background)"},
+    {"type": "range", "id": "model_x", "label": "Model offset, desktop (%)", "min": -40, "max": 10, "step": 1, "default": -4},
+    {"type": "range", "id": "model_x_tablet", "label": "Model offset, tablet (%)", "min": -40, "max": 10, "step": 1, "default": -8},
+    {"type": "range", "id": "model_x_mobile", "label": "Model offset, mobile (%)", "min": -50, "max": 10, "step": 1, "default": -26},
+    {"type": "image_picker", "id": "background", "label": "Background (optional)"},
+    {"type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Shop Oral Strips"},
+    {"type": "text", "id": "heading", "label": "Heading", "default": "A more convenient way to supplement."},
+    {"type": "text", "id": "subtext", "label": "Supporting line", "default": "Fast-dissolving strips. No water. No pills to swallow."},
+    {"type": "text", "id": "cta_label", "label": "Button label", "default": "Explore Oral Strips"},
+    {"type": "url", "id": "cta_link", "label": "Button link"}
+  ],
+  "presets": [{"name": "Oral strips orbit"}]
+}
+{% endschema %}
