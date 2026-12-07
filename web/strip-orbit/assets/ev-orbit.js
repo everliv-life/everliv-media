@@ -21,6 +21,7 @@
     // model layer: replaceable without touching anything else
     const mimg = root.querySelector('.ev-model');
     if (cfg.model && mimg) {
+      if (cfg.model.srcset) { mimg.sizes = cfg.model.sizes || '(max-width:767px) 100vw, 40vw'; mimg.srcset = cfg.model.srcset; }
       if (cfg.model.src) mimg.src = cfg.model.src;
       ['x', 'xTablet', 'xMobile'].forEach(k => { if (cfg.model[k] != null) root.style.setProperty('--model-' + k, cfg.model[k]); });
     }
